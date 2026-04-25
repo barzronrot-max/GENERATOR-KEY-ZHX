@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GERADOR DE KEYS</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #020810;
+    --blue-deep: #020d1f;
+    --blue1: #0a2a5e;
+    --blue2: #0d3b8c;
+    --blue3: #1a5fc8;
+    --blue4: #2979f5;
+    --blue5: #5ba3ff;
+    --blue6: #93c5fd;
+    --text: #cde4ff;
+    --text-dim: #6b96c8;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ── CANVAS MOLECULES ── */
+  canvas#molecules {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ── LAYOUT ── */
+  .page {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 16px 80px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  header h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1.6rem, 5vw, 3rem);
+    font-weight: 900;
+    letter-spacing: 0.18em;
+    color: #fff;
+    text-transform: uppercase;
+    line-height: 1.1;
+  }
+
+  header h1 span {
+    color: var(--blue4);
+  }
+
+  .header-line {
+    width: 120px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--blue4), transparent);
+    margin: 12px auto 0;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: rgba(8, 20, 50, 0.75);
+    border: 1px solid rgba(41, 121, 245, 0.25);
+    border-radius: 16px;
+    padding: 36px 32px;
+    width: 100%;
+    max-width: 520px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 40px rgba(10, 42, 94, 0.6);
+  }
+
+  /* ── GENERATE BUTTON AREA ── */
+  .gen-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .gen-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--blue6);
+    text-transform: uppercase;
+  }
+
+  .gen-image {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--blue3);
+    box-shadow: 0 0 24px rgba(41, 121, 245, 0.3);
+  }
+
+  .btn-generate {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #fff;
+    background: linear-gradient(135deg, var(--blue2), var(--blue4));
+    border: none;
+    border-radius: 8px;
+    padding: 14px 36px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.2s;
+    box-shadow: 0 4px 20px rgba(41, 121, 245, 0.35);
+  }
+
+  .btn-generate:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 28px rgba(41, 121, 245, 0.55);
+    background: linear-gradient(135deg, var(--blue3), var(--blue5));
+  }
+
+  .btn-generate:active { transform: translateY(0); }
+
+  /* ── KEY RESULT ── */
+  .key-result {
+    display: none;
+    margin-top: 24px;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .key-result.show { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .key-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .key-box {
+    width: 100%;
+    background: rgba(2, 13, 31, 0.9);
+    border: 1px solid rgba(41, 121, 245, 0.4);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--blue5);
+    text-align: center;
+    letter-spacing: 0.08em;
+    word-break: break-all;
+    user-select: all;
+  }
+
+  .btn-copy {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--blue4);
+    background: transparent;
+    border: 1px solid var(--blue3);
+    border-radius: 6px;
+    padding: 10px 28px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .btn-copy:hover {
+    background: rgba(41, 121, 245, 0.15);
+    color: #fff;
+  }
+
+  .copy-msg {
+    font-size: 0.8rem;
+    color: #5ba3ff;
+    opacity: 0;
+    transition: opacity 0.3s;
+    height: 16px;
+  }
+
+  .copy-msg.show { opacity: 1; }
+
+  /* ── DIVIDER ── */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(41,121,245,0.3), transparent);
+    margin: 28px 0;
+  }
+
+  /* ── CANAL ── */
+  .canal-section {
+    text-align: center;
+  }
+
+  .canal-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+
+  .btn-canal {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #075e54;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+    box-shadow: 0 4px 16px rgba(7,94,84,0.4);
+  }
+
+  .btn-canal:hover {
+    background: #0a8a7a;
+    transform: translateY(-2px);
+  }
+
+  /* ── MODAL overlay ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-overlay.show { display: flex; }
+
+  .modal {
+    background: rgba(6, 16, 40, 0.98);
+    border: 1px solid rgba(41,121,245,0.35);
+    border-radius: 16px;
+    padding: 36px 28px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 16px 60px rgba(0,0,10,0.8);
+    animation: fadeIn 0.3s ease;
+  }
+
+  .modal h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--blue5);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .modal p {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+
+  .modal p strong { color: var(--text); }
+
+  .modal-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .modal-btns a, .modal-btns button {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+    transition: opacity 0.2s;
+  }
+
+  .modal-btns a:hover, .modal-btns button:hover { opacity: 0.85; }
+
+  .btn-yt {
+    background: #cc0000;
+    color: #fff;
+  }
+
+  .btn-close-modal {
+    background: rgba(41,121,245,0.15);
+    border: 1px solid rgba(41,121,245,0.3) !important;
+    color: var(--blue5);
+  }
+
+  /* ── LIMIT msg ── */
+  .limit-msg {
+    font-size: 0.85rem;
+    color: #f87171;
+    text-align: center;
+    margin-top: 8px;
+    display: none;
+  }
+
+  /* ── 404 PAGE ── */
+  .page-404 {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: #b91c1c;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    gap: 20px;
+  }
+
+  .page-404.show { display: flex; }
+
+  .page-404 img {
+    max-width: 280px;
+    width: 90%;
+    border-radius: 12px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  }
+
+  .page-404 h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .page-404 a {
+    color: #fca5a5;
+    font-size: 0.85rem;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    margin-top: auto;
+    padding-top: 32px;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+  }
+
+  footer a {
+    color: var(--blue5);
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s;
+  }
+
+  footer a:hover { color: #fff; }
+</style>
+</head>
+<body>
+
+<canvas id="molecules"></canvas>
+
+<!-- 404 PAGE -->
+<div class="page-404" id="page404">
+  <img src="https://files.catbox.moe/ygiufx.png" alt="404">
+  <h2>Essa página não existe</h2>
+  <a onclick="hide404()">← Voltar</a>
+</div>
+
+<!-- SUBSCRIBE MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2>🔒 Acesso Bloqueado</h2>
+    <p>Para gerar sua key, você precisa se <strong>inscrever no canal</strong> do saluran 
+    primeiro.</p>
+    <div class="modal-btns">
+      <a class="btn-yt" href="https://whatsapp.com/channel/0029VbBjywJ7YSdBJ2BHcO0b" target="_blank" onclick="markSubscribed()">
+        ▶ join the saluran
+      </a>
+      <button class="btn-close-modal" onclick="closeModal()">Já me inscrevi — Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+  <header>
+    <h1>GERADOR DE <span>KEYS</span></h1>
+    <div class="header-line"></div>
+  </header>
+
+  <div class="card">
+    <div class="gen-section">
+      <span class="gen-label">Gerar Sua Key</span>
+      <img class="gen-image" src="https://pomf.space/28rknRgL.jpg" alt="Key Icon">
+      <button class="btn-generate" onclick="generateKey()">⚡ Gerar Sua Key</button>
+      <div class="limit-msg" id="limitMsg">❌ Limite diário atingido. Volte amanhã.</div>
+    </div>
+
+    <div class="key-result" id="keyResult">
+      <span class="key-label">Sua Key Gerada</span>
+      <div class="key-box" id="keyDisplay"></div>
+      <button class="btn-copy" onclick="copyKey()">📋 Copiar</button>
+      <span class="copy-msg" id="copyMsg">✔ Copiado!</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="canal-section">
+      <p class="canal-title">Canal Oficial para Seguir</p>
+      <a class="btn-canal" href="https://whatsapp.com/channel/0029VbBjywJ7YSdBJ2BHcO0b" target="_blank">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347"/>
+        </svg>
+        Siga "CRACKED MODS"
+      </a>
+    </div>
+  </div>
+
+  <footer>Feito Por <a href="https://whatsapp.com/channel/0029Vb7iZ6R35fLyYrWnZy0s" target="_blank">Riquelme</a></footer>
+</div>
+
+<script>
+// ── MOLECULES CANVAS ──────────────────────────────────────────
+(function() {
+  const canvas = document.getElementById('molecules');
+  const ctx = canvas.getContext('2d');
+  let W, H, nodes = [], edges = [];
+  const NODE_COUNT = 55;
+  const CONNECT_DIST = 140;
+  const COLORS = ['#1a5fc8','#2979f5','#0d3b8c','#5ba3ff','#3b82f6','#1e40af'];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function rand(a, b) { return Math.random() * (b - a) + a; }
+
+  function init() {
+    nodes = [];
+    for (let i = 0; i < NODE_COUNT; i++) {
+      nodes.push({
+        x: rand(0, W), y: rand(0, H),
+        vx: rand(-0.35, 0.35), vy: rand(-0.35, 0.35),
+        r: rand(3, 7),
+        color: COLORS[Math.floor(Math.random() * COLORS.length)]
+      });
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // edges
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const dx = nodes[i].x - nodes[j].x;
+        const dy = nodes[i].y - nodes[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < CONNECT_DIST) {
+          ctx.beginPath();
+          ctx.moveTo(nodes[i].x, nodes[i].y);
+          ctx.lineTo(nodes[j].x, nodes[j].y);
+          ctx.strokeStyle = `rgba(41,121,245,${0.22 * (1 - dist / CONNECT_DIST)})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+    }
+
+    // nodes
+    nodes.forEach(n => {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle = n.color + 'cc';
+      ctx.fill();
+    });
+  }
+
+  function update() {
+    nodes.forEach(n => {
+      n.x += n.vx; n.y += n.vy;
+      if (n.x < -20) n.x = W + 20;
+      if (n.x > W + 20) n.x = -20;
+      if (n.y < -20) n.y = H + 20;
+      if (n.y > H + 20) n.y = -20;
+    });
+  }
+
+  function loop() { update(); draw(); requestAnimationFrame(loop); }
+
+  window.addEventListener('resize', () => { resize(); init(); });
+  resize(); init(); loop();
+})();
+
+// ── KEYS ─────────────────────────────────────────────────────
+const ALL_KEYS = [
+  "Key09290","Key383","Key3092403","Key28482894","Key283839339",
+  "Key0378283759","Key0378373759","Key85972626605","Keu03649","Key6472726384","Key0182020",
+  "Key2090","Key30383","Key30403","Key28494","Key29339",
+  "Key03759","Key03759","Key859605","Keu03649","Key6484","Key22020","key241011", 
+];
+
+function getTodayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getUsage() {
+  const stored = localStorage.getItem('keyUsage');
+  if (!stored) return { date: '', count: 0 };
+  return JSON.parse(stored);
+}
+
+function bumpUsage() {
+  const today = getTodayStr();
+  const usage = getUsage();
+  if (usage.date !== today) {
+    localStorage.setItem('keyUsage', JSON.stringify({ date: today, count: 1 }));
+    return 1;
+  }
+  const next = usage.count + 1;
+  localStorage.setItem('keyUsage', JSON.stringify({ date: today, count: next }));
+  return next;
+}
+
+function isSubscribed() {
+  return localStorage.getItem('yt_subscribed') === '1';
+}
+
+function markSubscribed() {
+  localStorage.setItem('yt_subscribed', '1');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+function generateKey() {
+  if (!isSubscribed()) {
+    document.getElementById('modalOverlay').classList.add('show');
+    return;
+  }
+
+  const today = getTodayStr();
+  const usage = getUsage();
+  const todayCount = usage.date === today ? usage.count : 0;
+
+
+
+  const key = ALL_KEYS[Math.floor(Math.random() * ALL_KEYS.length)];
+  document.getElementById('keyDisplay').textContent = key;
+  document.getElementById('keyResult').classList.add('show');
+  document.getElementById('copyMsg').classList.remove('show');
+}
+
+function copyKey() {
+  const key = document.getElementById('keyDisplay').textContent;
+  navigator.clipboard.writeText(key).then(() => {
+    const msg = document.getElementById('copyMsg');
+    msg.classList.add('show');
+    setTimeout(() => msg.classList.remove('show'), 2000);
+  });
+}
+
+// ── 404 ROUTING ──────────────────────────────────────────────
+function show404() {
+  document.getElementById('page404').classList.add('show');
+}
+
+function hide404() {
+  document.getElementById('page404').classList.remove('show');
+  window.location.hash = '';
+}
+
+window.addEventListener('hashchange', checkRoute);
+window.addEventListener('load', checkRoute);
+
+function checkRoute() {
+  const hash = window.location.hash.replace('#', '');
+  const validRoutes = ['', '/', 'home'];
+  if (hash && !validRoutes.includes(hash)) {
+    show404();
+  } else {
+    hide404();
+  }
+}
+</script>
+</body>
+</html>
